@@ -80,14 +80,16 @@ The free Cloud allowance is 2,000 words/week and 5 hours of meeting recordings/m
 
 ## Quick start
 
+Use Node.js 24 or later. If you use nvm, run `nvm install` and `nvm use` in the cloned repository to select Node.js 24 from `.nvmrc`.
+
 ```bash
 git clone https://github.com/OpenWhispr/openwhispr.git
 cd openwhispr
-npm install
+npm ci
 npm run dev
 ```
 
-Requires Node.js 24+. See the [full documentation](https://docs.openwhispr.com/quickstart) for setup guides, platform-specific instructions, and build details.
+See the [full documentation](https://docs.openwhispr.com/quickstart) for setup guides, platform-specific instructions, and build details.
 
 The list of models the desktop app offers lives in [`model-registry`](model-registry/); see its [`CONTRIBUTING.md`](model-registry/CONTRIBUTING.md) to add or correct a model.
 
