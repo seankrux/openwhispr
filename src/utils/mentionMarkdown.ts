@@ -33,6 +33,7 @@ export function parseMentionEmail(href: string | null): string | null {
 }
 
 const TASK_OWNER_LINE = /^(\s*[-*]\s*\[[ xX]\]\s+\S.*?)(\s+[—–-]\s+)(\S.*?)\s*$/;
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/;
 const OWNER_SPLIT = /\s*(?:,|&|\/|\band\b)\s*/i;
 
 interface NameIndex {
@@ -84,9 +85,20 @@ export function tagActionItemOwners(markdown: string, people: MentionPerson[]): 
   const index = buildNameIndex(people);
   if (index.byFullName.size === 0) return markdown;
 
+  let fence: string | undefined;
+
   return markdown
     .split("\n")
     .map((line) => {
+      const delimiter = line.match(FENCE_LINE);
+      if (fence) {
+        if (delimiter?.[1].startsWith(fence) && !delimiter[2].trim()) fence = undefined;
+        return line;
+      }
+      if (delimiter && !(delimiter[1][0] === "`" && delimiter[2].includes("`"))) {
+        fence = delimiter[1];
+        return line;
+      }
       if (line.includes(MENTION_HREF_PREFIX)) return line;
       const match = line.match(TASK_OWNER_LINE);
       if (!match) return line;
