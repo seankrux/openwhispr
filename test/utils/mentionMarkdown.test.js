@@ -153,3 +153,29 @@ test("handles multi-line markdown and empty people", async () => {
   );
   assert.equal(tagActionItemOwners(markdown, []), markdown);
 });
+
+
+test("leaves fenced checkbox examples unchanged and resumes after the closing fence", async () => {
+  const { tagActionItemOwners, buildMentionMarkdown } = await load();
+  const person = { name: "Casey Miles", email: "casey@example.test" };
+  const inner = "- [ ] Literal checkbox — Casey Miles";
+  const outer = "- [ ] Real task — Casey Miles";
+  const tagged = "- [ ] Real task — " + buildMentionMarkdown(person);
+
+  for (const marker of [String.fromCharCode(96), "~"]) {
+    const other = marker === "~" ? String.fromCharCode(96) : "~";
+    const fenced = [marker.repeat(4) + "markdown", inner, marker.repeat(3), inner,
+      other.repeat(5), inner, marker.repeat(5)];
+    assert.equal(
+      tagActionItemOwners([...fenced, outer].join("\n"), [person]),
+      [...fenced, tagged].join("\n")
+    );
+  }
+});
+
+test("keeps an unclosed code example literal", async () => {
+  const { tagActionItemOwners } = await load();
+  const person = { name: "Casey Miles", email: "casey@example.test" };
+  const example = "~~~markdown\n- [ ] Literal checkbox — Casey Miles\n";
+  assert.equal(tagActionItemOwners(example, [person]), example);
+});
