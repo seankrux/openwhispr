@@ -14,14 +14,35 @@ test("strips wrapping typographic quotes", async () => {
   assert.equal(sanitizeGeneratedTitle("“Weekly standup”"), "Weekly standup");
   assert.equal(sanitizeGeneratedTitle("‘Weekly standup’"), "Weekly standup");
   assert.equal(sanitizeGeneratedTitle("«Weekly standup»"), "Weekly standup");
+  assert.equal(sanitizeGeneratedTitle("»Wochenmeeting«"), "Wochenmeeting");
   assert.equal(sanitizeGeneratedTitle("„Wochenmeeting“"), "Wochenmeeting");
+  assert.equal(sanitizeGeneratedTitle("‚Wochenmeeting‘"), "Wochenmeeting");
+  assert.equal(sanitizeGeneratedTitle("„Spotkanie”"), "Spotkanie");
+  assert.equal(sanitizeGeneratedTitle("”Veckomöte”"), "Veckomöte");
+  assert.equal(sanitizeGeneratedTitle("’Veckomöte’"), "Veckomöte");
   assert.equal(sanitizeGeneratedTitle("「週次ミーティング」"), "週次ミーティング");
+  assert.equal(sanitizeGeneratedTitle("『週次ミーティング』"), "週次ミーティング");
   assert.equal(sanitizeGeneratedTitle("《周会纪要》"), "周会纪要");
 });
 
 test("peels stacked wrappers left by mixed quote styles", async () => {
   const { sanitizeGeneratedTitle } = await load();
   assert.equal(sanitizeGeneratedTitle('"“Weekly standup”"'), "Weekly standup");
+});
+
+test("keeps differently quoted phrases at the title boundaries", async () => {
+  const { sanitizeGeneratedTitle } = await load();
+  assert.equal(sanitizeGeneratedTitle("“Q3” and «Q4»"), "“Q3” and «Q4»");
+});
+
+test("keeps a leading apostrophe before a quoted final phrase", async () => {
+  const { sanitizeGeneratedTitle } = await load();
+  assert.equal(sanitizeGeneratedTitle("’Tis the season: “Notes”"), "’Tis the season: “Notes”");
+});
+
+test("peels a matching wrapper while keeping differently quoted phrases inside", async () => {
+  const { sanitizeGeneratedTitle } = await load();
+  assert.equal(sanitizeGeneratedTitle('"“Q3” and «Q4»"'), "“Q3” and «Q4»");
 });
 
 test("keeps inner apostrophes and elisions", async () => {
