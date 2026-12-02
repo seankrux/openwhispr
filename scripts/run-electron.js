@@ -6,6 +6,7 @@
  */
 
 const { spawn } = require("child_process");
+const { constants } = require("node:os");
 const path = require("path");
 const {
   OZONE_PLATFORM_PREFIX,
@@ -76,8 +77,12 @@ const child = spawn(electronPath, [...chromiumFlags, appDir, ...appArgs], {
   cwd: appDir,
 });
 
-child.on("close", (code) => {
-  process.exit(code || 0);
+child.on("close", (code, signal) => {
+  if (signal) {
+    console.error(`[run-electron] Electron terminated by ${signal}.`);
+  }
+  const signalNumber = signal ? constants.signals[signal] : undefined;
+  process.exitCode = code ?? (signalNumber ? 128 + signalNumber : 1);
 });
 
 child.on("error", (err) => {
