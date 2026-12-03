@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   isSupportedUploadFile,
-  uploadFileUrlPattern,
+  isSupportedUploadFileUrl,
 } = require("../../src/utils/uploadAudioFormats.ts");
 const { UPLOAD_AUDIO_EXTENSIONS } = require("../../src/constants/uploadAudioFormats.json");
 
@@ -30,10 +30,24 @@ test("isSupportedUploadFile keys off the final extension, case-insensitively", (
   assert.equal(isSupportedUploadFile(".mp3"), false);
 });
 
-test("uploadFileUrlPattern recognises direct file links with or without a query string", () => {
-  assert.equal(uploadFileUrlPattern.test("https://cdn.example.com/talk.mp4?token=abc"), true);
-  assert.equal(uploadFileUrlPattern.test("https://cdn.example.com/talk.MKV"), true);
-  assert.equal(uploadFileUrlPattern.test("https://cdn.example.com/talk.mp3"), true);
-  assert.equal(uploadFileUrlPattern.test("https://www.youtube.com/watch?v=abc"), false);
-  assert.equal(uploadFileUrlPattern.test("https://cdn.example.com/talk.mp3x"), false);
+test("isSupportedUploadFileUrl recognises direct file links with or without a query string", () => {
+  assert.equal(isSupportedUploadFileUrl("https://cdn.example.com/talk.mp4?token=abc"), true);
+  assert.equal(isSupportedUploadFileUrl("https://cdn.example.com/talk.MKV"), true);
+  assert.equal(isSupportedUploadFileUrl("https://cdn.example.com/talk.mp3"), true);
+  assert.equal(isSupportedUploadFileUrl("https://www.youtube.com/watch?v=abc"), false);
+  assert.equal(isSupportedUploadFileUrl("https://cdn.example.com/talk.mp3x"), false);
+  assert.equal(isSupportedUploadFileUrl("http://cdn.example.com/talk.mp3"), false);
+  assert.equal(isSupportedUploadFileUrl("talk.mp3"), false);
+});
+
+test("checks the file path for a direct media link", () => {
+  const urls = [
+    "https://media.example.invalid/interview.MP3#t=30",
+    "https://media.example.invalid/interview.mp3?token=demo#t=30",
+    "https://media.example.invalid/player?file=interview.mp3",
+  ];
+  assert.deepEqual(
+    urls.map((url) => isSupportedUploadFileUrl(url)),
+    [true, true, false]
+  );
 });
