@@ -25,3 +25,15 @@ test("a character outside the BMP is never split in half", async () => {
 
   assert.equal(avatarInitials("𝒜da Lovelace", null), "𝒜L");
 });
+
+for (const [description, name, expected] of [
+  ["combining accents", "E\u0301mile Zola", "E\u0301Z"],
+  ["joined emoji", "👩🏽‍💻 Ada", "👩🏽‍💻A"],
+  ["flag emoji", "Ada 🇵🇭", "A🇵🇭"],
+]) {
+  test(`avatar initials preserve ${description}`, async () => {
+    const { avatarInitials } = await load();
+
+    assert.equal(avatarInitials(name, null), expected);
+  });
+}
