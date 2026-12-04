@@ -43,3 +43,13 @@ test("the match is a soft fill, never a colour", async (t) => {
   assert.match(markup, /bg-foreground\/10/);
   assert.doesNotMatch(markup, /text-(primary|link|blue)/);
 });
+
+test("highlights a match after an expanding lowercase character", async (t) => {
+  const render = await loadHighlight(t);
+  assert.match(render("İstanbul research", "research"), /^İstanbul <mark[^>]*>research<\/mark>$/);
+});
+
+test("highlights the complete source character when one folded unit matches", async (t) => {
+  const render = await loadHighlight(t);
+  assert.match(render("İşler", "i"), /^<mark[^>]*>İ<\/mark>şler$/);
+});
