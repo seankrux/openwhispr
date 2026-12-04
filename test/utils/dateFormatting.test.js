@@ -32,3 +32,25 @@ test("formatEventWhen labels all-day events and shows a time range otherwise", a
     `Tue, Oct 20 · ${formatTimeRange("en-US", start, end)}`
   );
 });
+
+test("omits unavailable calendar event times without leaving separators", async () => {
+  const { formatEventWhen, formatTimeRange } = await load();
+  const start = new Date(2026, 9, 20, 14, 15).toISOString();
+  const end = new Date(2026, 9, 20, 15, 15).toISOString();
+
+  assert.equal(formatTimeRange("en-US", start, "invalid"), "2:15 PM");
+  assert.equal(formatTimeRange("en-US", "", end), "3:15 PM");
+  assert.equal(formatTimeRange("en-US", "", "invalid"), "");
+  assert.equal(
+    formatEventWhen({ start_time: start, end_time: "", is_all_day: false }, "en-US", "All day"),
+    "Tue, Oct 20 · 2:15 PM"
+  );
+  assert.equal(
+    formatEventWhen({ start_time: "", end_time: end, is_all_day: false }, "en-US", "All day"),
+    "3:15 PM"
+  );
+  assert.equal(
+    formatEventWhen({ start_time: "", end_time: "", is_all_day: false }, "en-US", "All day"),
+    ""
+  );
+});

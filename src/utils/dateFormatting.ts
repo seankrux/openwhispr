@@ -12,9 +12,13 @@ export function parseEventDate(value: string): Date | null {
 }
 
 export function formatTimeRange(locale: string, startTime: string, endTime: string): string {
-  const format = (value: string) =>
-    new Date(value).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-  return `${format(startTime)} – ${format(endTime)}`;
+  const format = (value: string) => {
+    if (typeof value !== "string" || !value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  };
+  return [format(startTime), format(endTime)].filter(Boolean).join(" – ");
 }
 
 /** "Tue, Oct 20 · 14:15 – 15:15", or "Tue, Oct 20 · All day". */
@@ -30,7 +34,7 @@ export function formatEventWhen(
   const time = event.is_all_day
     ? allDayLabel
     : formatTimeRange(locale, event.start_time, event.end_time);
-  return day ? `${day} · ${time}` : time;
+  return [day, time].filter(Boolean).join(" · ");
 }
 
 export function normalizeDbDate(dateStr: string): Date {
