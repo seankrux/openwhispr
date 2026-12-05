@@ -8,9 +8,12 @@ export function analyserRms(
   }
   analyser.getFloatTimeDomainData(buf.current);
   let sumSquares = 0;
+  let sampleCount = 0;
   for (let i = 0; i < buf.current.length; i++) {
     const v = buf.current[i];
+    if (!Number.isFinite(v)) continue;
     sumSquares += v * v;
+    sampleCount += 1;
   }
-  return Math.sqrt(sumSquares / buf.current.length);
+  return sampleCount ? Math.sqrt(sumSquares / sampleCount) : 0;
 }
