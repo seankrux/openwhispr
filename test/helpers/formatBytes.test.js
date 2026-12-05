@@ -34,6 +34,14 @@ test("fractional values respect the decimals parameter, with negatives clamped t
   assert.equal(formatBytes(1536, -1), "2 KB");
 });
 
+test("out-of-range precision always produces a size label", async () => {
+  const { formatBytes } = await load();
+
+  assert.equal(formatBytes(1450, 101), formatBytes(1450, 100));
+  assert.equal(formatBytes(1450, Infinity), formatBytes(1450));
+  assert.equal(formatBytes(1450, NaN), formatBytes(1450));
+});
+
 test("negative, non-finite, and sub-1 byte values format safely without undefined units", async () => {
   const { formatBytes } = await load();
 
