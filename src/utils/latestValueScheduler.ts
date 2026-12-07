@@ -27,7 +27,7 @@ export function createLatestValueScheduler<T>(
   intervalMs: number,
   clock: SchedulerClock = defaultClock
 ): LatestValueScheduler<T> {
-  const safeIntervalMs = Math.max(0, intervalMs);
+  const safeIntervalMs = Number.isFinite(intervalMs) ? Math.max(0, intervalMs) : 0;
   let lastCommitAt = Number.NEGATIVE_INFINITY;
   let pendingValue: T;
   let hasPendingValue = false;
