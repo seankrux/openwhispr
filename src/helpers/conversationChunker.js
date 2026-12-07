@@ -12,8 +12,8 @@ function chunkConversation(title, messages) {
   const chunks = [];
   for (let i = 0; i < relevant.length; i += CHUNK_SIZE - CHUNK_OVERLAP) {
     const window = relevant.slice(i, i + CHUNK_SIZE);
-    if (window.length < 2) break;
     chunks.push({ chunkIndex: chunks.length, text: formatChunkText(title, window) });
+    if (i + window.length === relevant.length) break;
   }
   return chunks;
 }
