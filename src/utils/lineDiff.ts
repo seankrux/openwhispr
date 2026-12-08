@@ -13,7 +13,7 @@ export interface FoldedLines {
 const MAX_DIFF_LINES = 2_000;
 
 function toLines(text: string): string[] {
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r\n?|\n/);
   if (lines[lines.length - 1] === "") lines.pop();
   return lines;
 }
