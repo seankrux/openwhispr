@@ -1,4 +1,6 @@
-const firstCharacter = (text: string): string => Array.from(text)[0] ?? "";
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const firstCharacter = (text: string): string =>
+  graphemes.segment(text).containing(0)?.segment ?? "";
 
 /** First and last word's initials ("Chad Piha" → "CP"), else the email's first character. */
 export function avatarInitials(name: string | null, email: string | null): string {
