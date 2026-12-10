@@ -61,11 +61,11 @@ function diffBase(eventName, event) {
 
 /** @returns {void} */
 function main() {
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  const base = diffBase(process.env.GITHUB_EVENT_NAME, event);
   let scope = { desktop: true, mobile: true, build: true, registry: true };
-  if (base) {
-    try {
+  try {
+    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+    const base = diffBase(process.env.GITHUB_EVENT_NAME, event);
+    if (base) {
       // Disabling rename detection includes both sides of moves between apps.
       const paths = execFileSync(
         "git",
@@ -76,10 +76,10 @@ function main() {
         }
       );
       scope = classifyPaths(paths.split("\0").filter(Boolean));
-    } catch {
-      // A missing force-push base must not silently skip validation.
-      console.warn("Unable to determine changed paths; running every check.");
     }
+  } catch {
+    // Missing event data or a force-push base must not skip validation.
+    console.warn("Unable to determine changed paths; running every check.");
   }
   appendFileSync(
     process.env.GITHUB_OUTPUT,
