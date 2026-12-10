@@ -18,23 +18,27 @@ export function parseTranscriptSegments(raw: string): TranscriptSegment[] {
       speakerLocked?: TranscriptSegment["speakerLocked"];
       speakerLockSource?: TranscriptSegment["speakerLockSource"];
     }>;
-    return normalizeTranscriptSegments(
-      parsed.map((s, i) => ({
-        id: `stored-${i}`,
-        text: s.text,
-        source: s.source,
-        timestamp: s.timestamp,
-        speaker: s.speaker,
-        speakerName: s.speakerName,
-        recorderName: typeof s.recorderName === "string" ? s.recorderName : undefined,
-        speakerIsPlaceholder: s.speakerIsPlaceholder,
-        suggestedName: s.suggestedName,
-        suggestedProfileId: s.suggestedProfileId,
-        speakerStatus: s.speakerStatus,
-        speakerLocked: s.speakerLocked,
-        speakerLockSource: s.speakerLockSource,
-      }))
-    );
+    const segments = parsed.flatMap((s, i) => {
+      if (typeof s?.text !== "string") return [];
+      return [
+        {
+          id: `stored-${i}`,
+          text: s.text,
+          source: s.source,
+          timestamp: s.timestamp,
+          speaker: s.speaker,
+          speakerName: s.speakerName,
+          recorderName: typeof s.recorderName === "string" ? s.recorderName : undefined,
+          speakerIsPlaceholder: s.speakerIsPlaceholder,
+          suggestedName: s.suggestedName,
+          suggestedProfileId: s.suggestedProfileId,
+          speakerStatus: s.speakerStatus,
+          speakerLocked: s.speakerLocked,
+          speakerLockSource: s.speakerLockSource,
+        },
+      ];
+    });
+    return normalizeTranscriptSegments(segments);
   } catch (e) {
     logger.warn("Failed to parse transcript segments", e);
     return [];
