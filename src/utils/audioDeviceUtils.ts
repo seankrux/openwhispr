@@ -10,45 +10,36 @@
 export function isBuiltInMicrophone(label: string): boolean {
   const lowerLabel = label.toLowerCase();
 
-  // Direct built-in indicators
+  // Remove "microphone" before matching phone and headphone labels.
+  const labelWithoutMicrophone = lowerLabel.replace(/microphone/g, " ");
+  const externalIndicators = [
+    "bluetooth",
+    "airpods",
+    "wireless",
+    "usb",
+    "external",
+    "headset",
+    "webcam",
+    "iphone",
+    "ipad",
+    "phone",
+    "continuity",
+  ];
+
+  // Names such as "Galaxy Cell" use a standalone phone indicator.
   if (
+    /\bcell(?:ular)?\b/.test(labelWithoutMicrophone) ||
+    externalIndicators.some((indicator) => labelWithoutMicrophone.includes(indicator))
+  ) {
+    return false;
+  }
+
+  // Keep the broader "cell" check for generic microphone labels.
+  return (
     lowerLabel.includes("built-in") ||
     lowerLabel.includes("internal") ||
     lowerLabel.includes("macbook") ||
-    lowerLabel.includes("integrated")
-  ) {
-    return true;
-  }
-
-  // Generic "microphone" without external device indicators. Indicators are
-  // matched against the label with the word "microphone" removed — "phone"
-  // must flag "iPhone"/"Cell Phone"/"Headphones" without matching the "phone"
-  // inside "microphone" itself.
-  if (lowerLabel.includes("microphone")) {
-    const labelWithoutMicrophone = lowerLabel.replace(/microphone/g, " ");
-    const externalIndicators = [
-      "bluetooth",
-      "airpods",
-      "wireless",
-      "usb",
-      "external",
-      "headset",
-      "webcam",
-      "iphone",
-      "ipad",
-      // Phones connected to the computer (Continuity, Bluetooth) carry the
-      // device's own name (e.g. "Galaxy Cell Microphone" from a field report) —
-      // nothing above matched, so one was classified built-in, auto-selected,
-      // and cached; dictations then streamed distant phone-mic audio and
-      // transcribed as empty. "phone" also matches
-      // "headphones", which is fine: a headphone mic is external too, and the
-      // harmful direction is only external-classified-as-built-in.
-      "cell",
-      "phone",
-      "continuity",
-    ];
-    return !externalIndicators.some((indicator) => labelWithoutMicrophone.includes(indicator));
-  }
-
-  return false;
+    lowerLabel.includes("integrated") ||
+    (lowerLabel.includes("microphone") && !labelWithoutMicrophone.includes("cell"))
+  );
 }
