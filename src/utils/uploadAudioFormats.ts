@@ -5,8 +5,12 @@ export function isSupportedUploadFile(fileName: string): boolean {
   return dot > 0 && UPLOAD_AUDIO_EXTENSIONS.includes(fileName.slice(dot + 1).toLowerCase());
 }
 
-// Matches a URL whose path ends in an uploadable extension (query string allowed).
-export const uploadFileUrlPattern = new RegExp(
-  `\\.(${UPLOAD_AUDIO_EXTENSIONS.join("|")})(\\?|$)`,
-  "i"
-);
+export function isSupportedUploadFileUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const fileName = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+    return url.protocol === "https:" && isSupportedUploadFile(fileName);
+  } catch {
+    return false;
+  }
+}

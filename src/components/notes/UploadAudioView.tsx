@@ -102,7 +102,7 @@ import { saveUploadNote, uploadTitleFallback } from "../../services/uploadNotes"
 import { useManagedScopeResolution } from "../../stores/enterpriseIdentityStore";
 import { isManagedTranscriptionActive } from "../../services/managedTranscription";
 import { UploadCompleteWarnings, UploadModelSettingsButton } from "./UploadAudioFeedback";
-import { isSupportedUploadFile, uploadFileUrlPattern } from "../../utils/uploadAudioFormats";
+import { isSupportedUploadFile, isSupportedUploadFileUrl } from "../../utils/uploadAudioFormats";
 
 type UploadState = "idle" | "selected" | "downloading" | "transcribing" | "complete" | "error";
 
@@ -1197,7 +1197,7 @@ export default function UploadAudioView({ onNoteCreated, onOpenSettings }: Uploa
                     <rect width="28" height="20" rx="4" fill="#FF0000" />
                     <polygon points="11,4 11,16 21,10" fill="white" />
                   </svg>
-                ) : uploadFileUrlPattern.test(urlInput) ? (
+                ) : isSupportedUploadFileUrl(urlInput) ? (
                   <FileAudio
                     size={16}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/45 z-10 pointer-events-none"
