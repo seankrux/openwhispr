@@ -78,3 +78,15 @@ test("long unchanged runs fold to a count, keeping two lines beside each change"
   assert.equal(folds("a\nb\nc\nd", "a\nb\nc\nX"), false);
   assert.equal(folds("a\nb\nc\nd\ne", "a\nb\nc\nd\nX"), true);
 });
+
+test("splits carriage-return lines without an extra trailing line", () => {
+  assert.deepEqual(lines(lineDiff("first\rsecond\r", "first\rthird\r")), [
+    " first",
+    "-second",
+    "+third",
+  ]);
+  assert.deepEqual(lines(lineDiff("first\r\nsecond\n", "first\rsecond\r")), [
+    " first",
+    " second",
+  ]);
+});
