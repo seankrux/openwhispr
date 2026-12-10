@@ -4,7 +4,10 @@ export function parseAttendees(event: CalendarEvent): CalendarAttendee[] {
   if (!event.attendees) return [];
   try {
     const parsed = JSON.parse(event.attendees);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (attendee) => attendee !== null && typeof attendee === "object" && !Array.isArray(attendee)
+    );
   } catch {
     return [];
   }
