@@ -28,20 +28,18 @@ reuse another agent's worktree or branch.
 
    ```bash
    git fetch --prune origin
-   git remote set-head origin --auto
-   ```
-
-   In a single-branch clone, that fetch may not fetch the remote default
-   branch. If `origin/HEAD` is still missing or `git remote set-head` fails,
-   read the remote's default branch and fetch it explicitly:
-
-   ```bash
    default_branch=$(git ls-remote --symref origin HEAD |
      awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
    git fetch origin \
      "+refs/heads/${default_branch}:refs/remotes/origin/${default_branch}"
    git remote set-head origin "$default_branch"
    ```
+
+   If the lookup fails or returns an empty branch name, stop rather than
+   guessing. Refresh the default branch explicitly even when `origin/HEAD`
+   already exists: a single-branch clone's normal fetch can leave a cached
+   default-branch ref stale, and `git remote set-head --auto` would reuse that
+   stale ref instead of contacting the remote.
 
    `origin/HEAD` should now name the remote default branch (for example
    `origin/main` or `origin/master`). Use `origin/HEAD` rather than assuming
@@ -111,23 +109,34 @@ reuse another agent's worktree or branch.
   means nothing valuable will be deleted.
 - Keep the worktree until the PR is merged or closed. Before cleanup, confirm
   the PR outcome. If it was closed without merging, preserve any commits you
-  still need before deleting anything. If the remote task branch still exists,
+  still need before deleting anything. Refresh exactly the task branch before
+  checking it; in a single-branch clone, a normal fetch may never create
+  `origin/<branch-prefix>/<task-name>`:
+
+  ```bash
+  task_branch=<branch-prefix>/<task-name>
+  remote_ref=$(git ls-remote origin "refs/heads/${task_branch}")
+  ```
+
+  If `ls-remote` fails, stop; do not treat a lookup failure as proof that the
+  branch was deleted. If it prints a ref, fetch that branch explicitly and
   verify the local task branch has no unpublished commits:
 
   ```bash
-  git fetch --prune origin
-  git merge-base --is-ancestor <branch-prefix>/<task-name> \
-    origin/<branch-prefix>/<task-name>
+  git fetch origin \
+    "+refs/heads/${task_branch}:refs/remotes/origin/${task_branch}"
+  git merge-base --is-ancestor "$task_branch" "origin/${task_branch}"
   ```
 
   If that check fails, stop and preserve or push the missing commits before
-  deleting anything. If the remote branch was deleted after a merge, do not
-  treat the deletion itself as proof that the local branch is safe: compare it
-  with the PR's recorded head commit and verify every local commit was pushed:
+  deleting anything. If `ls-remote` prints nothing, the remote branch is gone;
+  do not treat the deletion itself as proof that the local branch is safe.
+  Compare it with the PR's recorded head commit and verify every local commit
+  was pushed:
 
   ```bash
   pr_head=$(gh pr view <number> --json headRefOid -q .headRefOid)
-  git merge-base --is-ancestor <branch-prefix>/<task-name> "$pr_head"
+  git merge-base --is-ancestor "$task_branch" "$pr_head"
   ```
 
   If either check fails or the PR head object is unavailable, stop and
@@ -141,11 +150,22 @@ reuse another agent's worktree or branch.
   ```
 
   If removal fails solely because the worktree contains initialized
-  submodules, first verify `git -C <worktrees-dir>/<task-name> status
-  --porcelain=v1 --ignore-submodules=none` is empty and preserve any needed
-  ignored artifacts. Then retry with `git worktree remove --force
-  <worktrees-dir>/<task-name>`; ordinary removal refuses submodule worktrees
-  even when they are clean.
+  submodules, first preserve any needed ignored artifacts, then verify the
+  whole tree is clean—including untracked files—and that every initialized
+  submodule commit is published to a remote branch:
+
+  ```bash
+  git -C <worktrees-dir>/<task-name> status \
+    --porcelain=v1 --ignore-submodules=none --untracked-files=all
+  git -C <worktrees-dir>/<task-name> submodule foreach --recursive \
+    'git fetch --quiet --all && test -n "$(git branch -r --contains HEAD 2>/dev/null)"'
+  ```
+
+  The status command must print nothing, and the submodule command must
+  complete successfully. If either fails or cannot complete, stop and clean,
+  preserve, or publish that work manually. Only when both pass may you retry
+  with `git worktree remove --force <worktrees-dir>/<task-name>`; ordinary
+  removal refuses submodule worktrees even when they are clean.
 
   `-D` is expected after the safety check: after a squash- or rebase-merge,
   `-d` refuses even though the pushed work is merged.
