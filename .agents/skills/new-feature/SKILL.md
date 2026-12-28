@@ -45,12 +45,22 @@ reuse another agent's worktree or branch.
    `origin/main` or `origin/master`). Use `origin/HEAD` rather than assuming
    `main`; some repos use `master` or another integration branch.
 
-2. **Scope check**: run `gh pr list --limit 1000` and skim the open PRs'
-   changed files (`gh pr diff <n> --name-only`). If your task needs files
-   another open PR is editing, **stop and ask for direction** instead of
-   proceeding. Also
-   check for uncommitted work in the checkout — another agent may be
-   mid-task.
+2. **Scope check**: run `gh pr list --limit 1000` in the repository that
+   will receive your PR. When working in a fork, inspect the parent with
+   `gh repo view --json parent` and repeat the check against the upstream
+   repository with `gh pr list --repo <upstream-owner>/<upstream-repo>
+   --limit 1000`. Skim each relevant PR's current and previous file paths;
+   including `previous_filename` catches files another PR renamed away from
+   the path you plan to edit:
+
+   ```bash
+   gh api repos/<target-owner>/<target-repo>/pulls/<n>/files --paginate \
+     --jq '.[].filename, (.[].previous_filename // empty)'
+   ```
+
+   If your task needs files another open PR is editing or renaming, **stop
+   and ask for direction** instead of proceeding. Also check for uncommitted
+   work in the checkout — another agent may be mid-task.
 
 3. **Name the task**: lowercase-with-hyphens plus a short unique suffix,
    e.g. `user-auth-0816a`. If `git worktree add` fails because the name
@@ -152,14 +162,11 @@ reuse another agent's worktree or branch.
   ```
 
   If removal fails solely because the worktree contains initialized
-  submodules, stop. Do not treat any single status, log, or branch check as
-  proof that nested repository state is disposable: submodule refs, objects,
-  ignored files, and metadata are not represented reliably by the parent
-  checkout. Manually inspect each submodule, publish or copy any work you
-  need, and preserve the worktree when uncertain. Use `git worktree remove
-  --force` only after deliberately deciding that all remaining nested state
-  is disposable; ordinary removal refuses submodule worktrees even when they
-  are clean.
+  submodules, stop and preserve the worktree. Do not use `git worktree remove
+  --force` in this workflow: it can delete uncommitted parent files as well
+  as nested repository refs, objects, ignored files, and metadata that the
+  parent checkout does not represent reliably. Leave cleanup of that state to
+  a human who has inspected both the parent checkout and every submodule.
 
   `-D` is expected after the safety check: after a squash- or rebase-merge,
   `-d` refuses even though the pushed work is merged.
