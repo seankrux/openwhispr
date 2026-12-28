@@ -119,8 +119,10 @@ reuse another agent's worktree or branch.
   ```
 
   If `ls-remote` fails, stop; do not treat a lookup failure as proof that the
-  branch was deleted. If it prints a ref, fetch that branch explicitly and
-  verify the local task branch has no unpublished commits:
+  branch was deleted. If it prints a ref, fetch that branch explicitly. If the
+  fetch fails for any reason, stop and recheck the remote state; do not fall
+  back to a cached `origin/<branch-prefix>/<task-name>` ref. Only after the
+  fetch succeeds, verify the local task branch has no unpublished commits:
 
   ```bash
   git fetch origin \
@@ -151,21 +153,25 @@ reuse another agent's worktree or branch.
 
   If removal fails solely because the worktree contains initialized
   submodules, first preserve any needed ignored artifacts, then verify the
-  whole tree is clean—including untracked files—and that every initialized
-  submodule commit is published to a remote branch:
+  whole tree is clean—including untracked files—and that every commit
+  reachable from each submodule's `HEAD` or local refs is published to a
+  current remote branch:
 
   ```bash
   git -C <worktrees-dir>/<task-name> status \
     --porcelain=v1 --ignore-submodules=none --untracked-files=all
   git -C <worktrees-dir>/<task-name> submodule foreach --recursive \
-    'git fetch --quiet --all && test -n "$(git branch -r --contains HEAD 2>/dev/null)"'
+    'git fetch --quiet --all --prune &&
+      dirty=$(git status --porcelain=v1 --untracked-files=all) &&
+      unpublished=$(git log --format=%H HEAD --all --not --remotes) &&
+      test -z "$dirty" && test -z "$unpublished"'
   ```
 
-  The status command must print nothing, and the submodule command must
-  complete successfully. If either fails or cannot complete, stop and clean,
-  preserve, or publish that work manually. Only when both pass may you retry
-  with `git worktree remove --force <worktrees-dir>/<task-name>`; ordinary
-  removal refuses submodule worktrees even when they are clean.
+  The parent status command must print nothing, and the submodule command
+  must complete successfully. If either fails or cannot complete, stop and
+  clean, preserve, or publish that work manually. Only when both pass may you
+  retry with `git worktree remove --force <worktrees-dir>/<task-name>`;
+  ordinary removal refuses submodule worktrees even when they are clean.
 
   `-D` is expected after the safety check: after a squash- or rebase-merge,
   `-d` refuses even though the pushed work is merged.
