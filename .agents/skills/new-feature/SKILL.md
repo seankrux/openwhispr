@@ -31,13 +31,26 @@ reuse another agent's worktree or branch.
    git remote set-head origin --auto
    ```
 
+   In a single-branch clone, that fetch may not fetch the remote default
+   branch. If `origin/HEAD` is still missing or `git remote set-head` fails,
+   read the remote's default branch and fetch it explicitly:
+
+   ```bash
+   default_branch=$(git ls-remote --symref origin HEAD |
+     awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
+   git fetch origin \
+     "+refs/heads/${default_branch}:refs/remotes/origin/${default_branch}"
+   git remote set-head origin "$default_branch"
+   ```
+
    `origin/HEAD` should now name the remote default branch (for example
    `origin/main` or `origin/master`). Use `origin/HEAD` rather than assuming
    `main`; some repos use `master` or another integration branch.
 
-2. **Scope check**: run `gh pr list` and skim the open PRs' changed files
-   (`gh pr diff <n> --name-only`). If your task needs files another open PR
-   is editing, **stop and ask for direction** instead of proceeding. Also
+2. **Scope check**: run `gh pr list --limit 1000` and skim the open PRs'
+   changed files (`gh pr diff <n> --name-only`). If your task needs files
+   another open PR is editing, **stop and ask for direction** instead of
+   proceeding. Also
    check for uncommitted work in the checkout — another agent may be
    mid-task.
 
@@ -108,14 +121,31 @@ reuse another agent's worktree or branch.
   ```
 
   If that check fails, stop and preserve or push the missing commits before
-  deleting anything. If the remote branch was deleted after a merge, that is
-  expected and safe; do not treat it as unpublished work. Only then clean up:
+  deleting anything. If the remote branch was deleted after a merge, do not
+  treat the deletion itself as proof that the local branch is safe: compare it
+  with the PR's recorded head commit and verify every local commit was pushed:
+
+  ```bash
+  pr_head=$(gh pr view <number> --json headRefOid -q .headRefOid)
+  git merge-base --is-ancestor <branch-prefix>/<task-name> "$pr_head"
+  ```
+
+  If either check fails or the PR head object is unavailable, stop and
+  preserve the branch or manually publish any local-only commits before
+  deleting anything. Only then clean up:
 
   ```bash
   cd <repo-root>
   git worktree remove <worktrees-dir>/<task-name>
   git branch -D <branch-prefix>/<task-name>
   ```
+
+  If removal fails solely because the worktree contains initialized
+  submodules, first verify `git -C <worktrees-dir>/<task-name> status
+  --porcelain=v1 --ignore-submodules=none` is empty and preserve any needed
+  ignored artifacts. Then retry with `git worktree remove --force
+  <worktrees-dir>/<task-name>`; ordinary removal refuses submodule worktrees
+  even when they are clean.
 
   `-D` is expected after the safety check: after a squash- or rebase-merge,
   `-d` refuses even though the pushed work is merged.
