@@ -45,18 +45,12 @@ reuse another agent's worktree or branch.
    `origin/main` or `origin/master`). Use `origin/HEAD` rather than assuming
    `main`; some repos use `master` or another integration branch.
 
-2. **Scope check**: run `gh pr list --limit 1000` in the repository that
-   will receive your PR. When working in a fork, inspect the parent with
-   `gh repo view --json parent` and repeat the check against the upstream
-   repository with `gh pr list --repo <upstream-owner>/<upstream-repo>
-   --limit 1000`. Skim each relevant PR's current and previous file paths;
-   including `previous_filename` catches files another PR renamed away from
-   the path you plan to edit:
-
-   ```bash
-   gh api repos/<target-owner>/<target-repo>/pulls/<n>/files --paginate \
-     --jq '.[].filename, (.[].previous_filename // empty)'
-   ```
+2. **Scope check**: list open PRs in the repository that will receive your
+   PR. When working in a fork, repeat that check against the upstream
+   repository using the correct host, owner, and repository for that
+   upstream. For each relevant open PR, inspect both current and previous
+   file paths; use a file listing that includes previous filenames so a PR
+   renaming a file away from your target path is still treated as overlap.
 
    If your task needs files another open PR is editing or renaming, **stop
    and ask for direction** instead of proceeding. Also check for uncommitted
